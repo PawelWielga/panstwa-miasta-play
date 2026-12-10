@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// Production always comes from main. The current dev checkout supplies /dev/.
-// This can run locally while GitHub Actions remain disabled.
+// The supplied production artifact replaces only the root. Without it, build
+// the TypeScript client from main as before. DEV keeps its own artifact.
 const root = resolve(import.meta.dirname, '..');
 const output = join(root, 'dist-pages');
 const base = `/${(process.env.VITE_BASE_PATH || 'panstwa-miasta-play').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
@@ -21,6 +22,83 @@ function gitOutput(args) {
   return result.stdout.trim();
 }
 
+function artifactFiles(directory, prefix = '') {
+  const files = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const relative = prefix + entry.name;
+    if (entry.isDirectory()) {
+      files.push(...artifactFiles(join(directory, entry.name), relative + '/'));
+    } else if (entry.isFile()) {
+      files.push(relative);
+    } else {
+      throw new Error('Production artifact contains a non-file entry: ' + relative);
+    }
+  }
+  return files;
+}
+
+function verifyFlutterProduction(directory) {
+  const source = JSON.parse(readFileSync(join(directory, 'source.json'), 'utf8'));
+  if (source.repository !== 'PawelWielga/panstwa-miasta'
+    || !/^[a-f0-9]{40}$/.test(source.sha)
+    || source.entrypoint !== 'lib/main_web.dart'
+    || source.environment !== 'production') {
+    throw new Error('Invalid Flutter production source metadata.');
+  }
+  const html = readFileSync(join(directory, 'index.html'), 'utf8');
+  const bases = [...html.matchAll(/<base\s+href="([^"]+)"/g)];
+  if (bases.length !== 1 || bases[0][1] !== base || !html.includes('flutter_bootstrap.js')) {
+    throw new Error('Flutter production build has the wrong base href or entrypoint.');
+  }
+  const statusBytes = readFileSync(join(directory, 'online-service-status.json'));
+  const status = JSON.parse(statusBytes.toString('utf8'));
+  if (statusBytes.length > 4096 || status?.schemaVersion !== 1
+    || typeof status.onlineAvailable !== 'boolean'
+    || Object.keys(status).length !== 2) {
+    throw new Error('Invalid production online service status.');
+  }
+  const manifest = JSON.parse(readFileSync(join(directory, 'artifact-manifest.json'), 'utf8'));
+  if (manifest.version !== 1
+    || !['repository', 'sha', 'entrypoint', 'environment']
+      .every((key) => manifest.source?.[key] === source[key])) {
+    throw new Error('Production manifest source does not match the candidate.');
+  }
+  const files = artifactFiles(directory).filter((file) => file !== 'artifact-manifest.json');
+  if (['dev', '.nojekyll', 'deployment.json'].some((entry) => existsSync(join(directory, entry)))
+    || files.length !== Object.keys(manifest.files).length
+    || !['index.html', 'flutter_bootstrap.js', 'main.dart.js', 'source.json', 'online-service-status.json']
+      .every((file) => files.includes(file) && manifest.files[file]?.size > 0)) {
+    throw new Error('Production artifact contains an unexpected set of files.');
+  }
+  for (const file of files) {
+    const contents = readFileSync(join(directory, file));
+    const recorded = manifest.files[file];
+    if (recorded?.size !== contents.length || recorded.sha256 !== createHash('sha256').update(contents).digest('hex')) {
+      throw new Error('Production artifact hash mismatch: ' + file);
+    }
+  }
+  return source;
+}
+
+function buildTypeScriptProduction(directory, mainSha) {
+  const archive = join(temporary, 'main.tar');
+  mkdirSync(directory);
+  run('git', ['archive', '--format=tar', '--output=' + archive, mainSha]);
+  if (process.platform === 'win32') {
+    // main has case-sensitive source names. Build it on Linux.
+    run('docker', [
+      'run', '--rm', '--mount', 'type=bind,source=' + temporary + ',target=/input',
+      '--env', 'VITE_BASE_PATH=' + base, 'node:22-bookworm-slim',
+      'sh', '-c', 'mkdir /source && tar -xf /input/main.tar -C /source && cd /source && npm ci && npm run build && cp -r dist /input/main/dist',
+    ]);
+  } else {
+    run('tar', ['-xf', archive, '-C', directory]);
+    run(process.execPath, [npmCli, 'ci'], directory);
+    run(process.execPath, [npmCli, 'run', 'build'], directory, { ...process.env, VITE_BASE_PATH: base });
+  }
+  return join(directory, 'dist');
+}
+
 // npm supplies its CLI path, avoiding shell-specific invocation on Windows.
 const npmCli = process.env.npm_execpath;
 if (!npmCli) throw new Error('Run this script with npm run build:pages.');
@@ -29,27 +107,17 @@ if (gitOutput(['branch', '--show-current']) !== 'dev') {
 }
 
 const temporary = mkdtempSync(join(tmpdir(), 'panstwa-miasta-pages-'));
-const production = join(temporary, 'main');
 try {
   const mainSha = gitOutput(['rev-parse', 'origin/main']);
   const devSha = gitOutput(['rev-parse', 'HEAD']);
   const devDirty = gitOutput(['status', '--porcelain', '--untracked-files=normal']) !== '';
-  const archive = join(temporary, 'main.tar');
-  mkdirSync(production);
-  run('git', ['archive', '--format=tar', `--output=${archive}`, mainSha]);
-  if (process.platform === 'win32') {
-    // main still contains FortuneWheel.tsx + fortuneWheel.ts. Build it on a
-    // case-sensitive Linux filesystem without modifying production sources.
-    run('docker', [
-      'run', '--rm', '--mount', `type=bind,source=${temporary},target=/input`,
-      '--env', `VITE_BASE_PATH=${base}`, 'node:22-bookworm-slim',
-      'sh', '-c', 'mkdir /source && tar -xf /input/main.tar -C /source && cd /source && npm ci && npm run build && cp -r dist /input/main/dist',
-    ]);
-  } else {
-    run('tar', ['-xf', archive, '-C', production]);
-    run(process.execPath, [npmCli, 'ci'], production);
-    run(process.execPath, [npmCli, 'run', 'build'], production, { ...process.env, VITE_BASE_PATH: base });
-  }
+  const flutterProduction = join(root, 'flutter-production');
+  const flutterProductionSource = existsSync(flutterProduction)
+    ? verifyFlutterProduction(flutterProduction)
+    : null;
+  const production = flutterProductionSource
+    ? flutterProduction
+    : buildTypeScriptProduction(join(temporary, 'main'), mainSha);
   const flutterDev = join(root, 'flutter-dev');
   let flutterDevSource = null;
   if (existsSync(flutterDev)) {
@@ -71,10 +139,10 @@ try {
   }
 
   rmSync(output, { recursive: true, force: true });
-  cpSync(join(production, 'dist'), output, { recursive: true });
+  cpSync(production, output, { recursive: true });
   cpSync(flutterDevSource ? flutterDev : join(root, 'dist'), join(output, 'dev'), { recursive: true });
   writeFileSync(join(output, '.nojekyll'), '');
-  writeFileSync(join(output, 'deployment.json'), `${JSON.stringify({ main: mainSha, dev: devSha, devDirty, flutterDevSource }, null, 2)}\n`);
+  writeFileSync(join(output, 'deployment.json'), `${JSON.stringify({ main: mainSha, dev: devSha, devDirty, flutterDevSource, flutterProductionSource }, null, 2)}\n`);
   console.log(`Pages bundle ready: ${output}\nProduction: ${base}\nPreview: ${base}dev/`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });

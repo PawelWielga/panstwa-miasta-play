@@ -1,1 +1,4 @@
 src/test/fixtures/*.json text eol=lf
+
+# Preserve the byte hashes in the supplied Flutter production artifact.
+flutter-production/** -text

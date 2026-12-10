@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       flutter_source_sha: ${{ steps.source.outputs.sha }}
+      flutter_production_sha: ${{ steps.source.outputs.production_sha }}
 
     steps:
       - name: Checkout
@@ -42,7 +43,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 
-      - name: Build main at root and dev preview
+      - name: Build production root and dev preview
         run: npm run build:pages
         env:
           VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || format('/{0}/', github.event.repository.name) }}
@@ -60,6 +61,9 @@ jobs:
           const sha = existsSync('flutter-dev/source.json')
             ? JSON.parse(readFileSync('flutter-dev/source.json', 'utf8')).sha : '';
           appendFileSync(process.env.GITHUB_OUTPUT, `sha=${sha}\n`);
+          const productionSha = existsSync('dist-pages/source.json')
+            ? JSON.parse(readFileSync('dist-pages/source.json', 'utf8')).sha : '';
+          appendFileSync(process.env.GITHUB_OUTPUT, `production_sha=${productionSha}\n`);
           NODE
 
   deploy:
@@ -99,6 +103,7 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           GITHUB_TOKEN: ${{ github.token }}
           FLUTTER_SOURCE_SHA: ${{ needs.build.outputs.flutter_source_sha }}
+          FLUTTER_PRODUCTION_SHA: ${{ needs.build.outputs.flutter_production_sha }}
         run: |
           node <<'NODE'
           const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -113,38 +118,51 @@ jobs:
 
           for (let attempt = 1; attempt <= 12; attempt += 1) {
             try {
-              for (const url of [pageUrl, `${pageUrl.replace(/\/$/, '')}/dev/`]) {
-              const pageResponse = await fetch(url, { redirect: 'follow' });
-              if (!pageResponse.ok) {
-                throw new Error(`HTML returned HTTP ${pageResponse.status}`);
-              }
-
-              const html = await pageResponse.text();
-              const isFlutterDev = url.endsWith('/dev/') && Boolean(process.env.FLUTTER_SOURCE_SHA);
-              if (isFlutterDev ? !html.includes('flutter_bootstrap.js') : !html.includes('id="root"')) {
-                throw new Error('HTML does not contain the expected application entrypoint');
-              }
-
-              const scriptMatch = html.match(/<script[^>]+src=["']([^"']+\.js)["']/i);
-              if (!scriptMatch) {
-                throw new Error('HTML does not reference the production JavaScript bundle');
-              }
-
-              const assetUrl = new URL(scriptMatch[1], url);
-              const assetResponse = await fetch(assetUrl, { redirect: 'follow' });
-              if (!assetResponse.ok) {
-                throw new Error(`JavaScript bundle returned HTTP ${assetResponse.status}`);
-              }
-              if (isFlutterDev) {
-                const sourceResponse = await fetch(new URL(`source.json?sha=${process.env.FLUTTER_SOURCE_SHA}`, url));
-                if (!sourceResponse.ok || (await sourceResponse.json()).sha !== process.env.FLUTTER_SOURCE_SHA) {
-                  throw new Error('Published Flutter DEV source revision does not match the build');
+              const devUrl = `${pageUrl.replace(/\/$/, '')}/dev/`;
+              const targets = [
+                { url: pageUrl, flutterSha: process.env.FLUTTER_PRODUCTION_SHA, environment: 'production' },
+                { url: devUrl, flutterSha: process.env.FLUTTER_SOURCE_SHA, environment: 'dev' },
+              ];
+              for (const { url, flutterSha, environment } of targets) {
+                const pageResponse = await fetch(url, { redirect: 'follow' });
+                if (!pageResponse.ok) {
+                  throw new Error(`HTML returned HTTP ${pageResponse.status}`);
                 }
-                const mainResponse = await fetch(new URL('main.dart.js', url));
-                if (!mainResponse.ok || mainResponse.headers.get('content-type')?.includes('text/html')) {
-                  throw new Error('Flutter DEV main.dart.js is unavailable');
+
+                const html = await pageResponse.text();
+                if (flutterSha ? !html.includes('flutter_bootstrap.js') : !html.includes('id="root"')) {
+                  throw new Error('HTML does not contain the expected application entrypoint');
                 }
-              }
+
+                const scriptMatch = html.match(/<script[^>]+src=["']([^"']+\.js)["']/i);
+                if (!scriptMatch) {
+                  throw new Error('HTML does not reference the production JavaScript bundle');
+                }
+
+                const assetUrl = new URL(scriptMatch[1], url);
+                const assetResponse = await fetch(assetUrl, { redirect: 'follow' });
+                if (!assetResponse.ok) {
+                  throw new Error(`JavaScript bundle returned HTTP ${assetResponse.status}`);
+                }
+                if (flutterSha) {
+                  const sourceResponse = await fetch(new URL(`source.json?sha=${flutterSha}`, url));
+                  const source = sourceResponse.ok ? await sourceResponse.json() : null;
+                  if (source?.sha !== flutterSha || source.environment !== environment) {
+                    throw new Error(`Published Flutter ${environment} source revision does not match the build`);
+                  }
+                  const mainResponse = await fetch(new URL('main.dart.js', url));
+                  if (!mainResponse.ok || mainResponse.headers.get('content-type')?.includes('text/html')) {
+                    throw new Error(`Flutter ${environment} main.dart.js is unavailable`);
+                  }
+                  if (environment === 'production') {
+                    const statusUrl = new URL(`online-service-status.json?request=${Date.now()}`, url);
+                    const statusResponse = await fetch(statusUrl, { redirect: 'error' });
+                    const status = statusResponse.status === 200 ? await statusResponse.json() : null;
+                    if (status?.schemaVersion !== 1 || typeof status.onlineAvailable !== 'boolean') {
+                      throw new Error('Production online service status is missing or invalid');
+                    }
+                  }
+                }
               }
 
               verified = true;
