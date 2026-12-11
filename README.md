@@ -214,21 +214,22 @@ W aktualnym protokole wyłącznie host Android może oceniać odpowiedzi oraz ko
 Workflow `.github/workflows/pages.yml` po pushu do `dev` lub `main`:
 
 1. pobiera źródła `main` i `dev`,
-2. buduje produkcyjny TypeScript z `main` i kopiuje gotowy Flutter DEV
-   z `flutter-dev/` do `dist-pages`; bez tego katalogu buduje fallback TS DEV,
+2. używa `flutter-production/` dla produkcji albo buduje TypeScript z `main`
+   i kopiuje gotowy Flutter DEV z `flutter-dev/` do `dist-pages`, jeśli istnieje,
 3. publikuje artefakt przez oficjalne GitHub Pages Actions,
-4. sprawdza HTML i JavaScript produkcji oraz wersji DEV.
+4. sprawdza HTML i JavaScript produkcji i DEV oraz produkcyjny status online.
 
 ### Wersja testowa `/dev/`
 
 Paczka Pages zawiera dwie niezależne wersje klienta:
 
-- `/panstwa-miasta-play/` — kod z `main`,
+- `/panstwa-miasta-play/` — gotowy Flutter z `flutter-production/`, a bez
+  tego katalogu TypeScript z `main`,
 - `/panstwa-miasta-play/dev/` — gotowy artefakt Flutter z `flutter-dev/`
   na `dev`, a bez niego fallback TypeScript z `dev`.
 
 Dla własnej domeny z `VITE_BASE_PATH=/` są to odpowiednio `/` i `/dev/`.
-Build wersji testowej nie scala `dev` do `main` i nie zastępuje produkcji kodem z `dev`.
+Artefakty Fluttera dla produkcji i DEV mają osobne katalogi, bazy URL i metadane.
 Workflow `pages.yml` publikuje obie wersje po pushu zmieniającym pliki poza
 Markdown. CI TypeScript kontroluje zachowany kod TS; testy i build wspólnego
 klienta Flutter należą do CI repo źródłowego. Pages sprawdza dostępność obu
@@ -249,6 +250,19 @@ branchy i informację o lokalnych zmianach. Na Windows wymagany jest Docker
 Desktop z kontenerami Linux: obecny `main` ma nazwy plików różniące się tylko
 wielkością liter, dlatego produkcja buduje się wewnątrz kontenera Node 22.
 Źródła `main` pozostają niezmienione.
+
+### Status online podczas rollbacku produkcji
+
+Plik `online-service-status.json` w katalogu głównym repozytorium pozostaje
+na `dev` również przy usunięciu `flutter-production/`. Build TypeScript
+kopiuje go do głównego katalogu pakietu Pages. Gdy budowany jest Flutter,
+wartość `onlineAvailable` w tym pliku i w artefakcie Fluttera musi być taka
+sama. Planowaną zmianę wartości wykonaj w obu miejscach i zweryfikuj manifest
+artefaktu Fluttera. Dotyczy to również `onlineAvailable: false`.
+
+Po publikacji workflow wymaga HTTP 200 bez przekierowania pod
+`/panstwa-miasta-play/online-service-status.json`. Sprawdza schemat i porównuje
+opublikowaną wartość z pakietem wdrożenia w obu wariantach klienta.
 
 Android debug domyślnie generuje zaproszenia i QR do `/dev/`.
 Release do testów wymaga `--dart-define=APP_ENVIRONMENT=dev`.

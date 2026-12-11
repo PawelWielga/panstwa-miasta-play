@@ -26,6 +26,7 @@ jobs:
     outputs:
       flutter_source_sha: ${{ steps.source.outputs.sha }}
       flutter_production_sha: ${{ steps.source.outputs.production_sha }}
+      online_available: ${{ steps.source.outputs.online_available }}
 
     steps:
       - name: Checkout
@@ -53,7 +54,7 @@ jobs:
         with:
           path: dist-pages
 
-      - name: Read Flutter source revision
+      - name: Read Pages build metadata
         id: source
         run: |
           node --input-type=module <<'NODE'
@@ -64,6 +65,8 @@ jobs:
           const productionSha = existsSync('dist-pages/source.json')
             ? JSON.parse(readFileSync('dist-pages/source.json', 'utf8')).sha : '';
           appendFileSync(process.env.GITHUB_OUTPUT, `production_sha=${productionSha}\n`);
+          const { onlineAvailable } = JSON.parse(readFileSync('dist-pages/online-service-status.json', 'utf8'));
+          appendFileSync(process.env.GITHUB_OUTPUT, `online_available=${onlineAvailable}\n`);
           NODE
 
   deploy:
@@ -104,8 +107,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           FLUTTER_SOURCE_SHA: ${{ needs.build.outputs.flutter_source_sha }}
           FLUTTER_PRODUCTION_SHA: ${{ needs.build.outputs.flutter_production_sha }}
+          EXPECTED_ONLINE_AVAILABLE: ${{ needs.build.outputs.online_available }}
         run: |
-          node <<'NODE'
+          node --input-type=module <<'NODE'
           const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
           const pageUrl = process.env.PAGE_URL;
           const repository = process.env.GITHUB_REPOSITORY;
@@ -154,15 +158,25 @@ jobs:
                   if (!mainResponse.ok || mainResponse.headers.get('content-type')?.includes('text/html')) {
                     throw new Error(`Flutter ${environment} main.dart.js is unavailable`);
                   }
-                  if (environment === 'production') {
-                    const statusUrl = new URL(`online-service-status.json?request=${Date.now()}`, url);
-                    const statusResponse = await fetch(statusUrl, { redirect: 'error' });
-                    const status = statusResponse.status === 200 ? await statusResponse.json() : null;
-                    if (status?.schemaVersion !== 1 || typeof status.onlineAvailable !== 'boolean') {
-                      throw new Error('Production online service status is missing or invalid');
-                    }
-                  }
                 }
+              }
+
+              const statusUrl = new URL(`online-service-status.json?request=${Date.now()}`, pageUrl);
+              const statusResponse = await fetch(statusUrl, { redirect: 'error' });
+              if (statusResponse.status !== 200) {
+                throw new Error(`Production online service status returned HTTP ${statusResponse.status}`);
+              }
+              const statusBody = await statusResponse.text();
+              if (Buffer.byteLength(statusBody) > 4096) {
+                throw new Error('Published online service status exceeds the Android size limit');
+              }
+              const status = JSON.parse(statusBody);
+              if (status?.schemaVersion !== 1 || typeof status.onlineAvailable !== 'boolean'
+                || Object.keys(status).length !== 2) {
+                throw new Error('Published online service status is invalid');
+              }
+              if (String(status.onlineAvailable) !== process.env.EXPECTED_ONLINE_AVAILABLE) {
+                throw new Error('Published online service status differs from the Pages build');
               }
 
               verified = true;

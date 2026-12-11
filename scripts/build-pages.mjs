@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const output = join(root, 'dist-pages');
 const base = `/${(process.env.VITE_BASE_PATH || 'panstwa-miasta-play').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+const onlineStatusFile = 'online-service-status.json';
 
 function run(command, args, cwd = root, env = process.env) {
   const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
@@ -37,7 +38,19 @@ function artifactFiles(directory, prefix = '') {
   return files;
 }
 
-function verifyFlutterProduction(directory) {
+function parseOnlineServiceStatus(bytes) {
+  if (bytes.length > 4096) {
+    throw new Error('Production online service status exceeds the Android size limit.');
+  }
+  const status = JSON.parse(bytes.toString('utf8'));
+  if (status?.schemaVersion !== 1 || typeof status.onlineAvailable !== 'boolean'
+    || Object.keys(status).length !== 2) {
+    throw new Error('Invalid production online service status.');
+  }
+  return status;
+}
+
+function verifyFlutterProduction(directory, expectedOnlineAvailability) {
   const source = JSON.parse(readFileSync(join(directory, 'source.json'), 'utf8'));
   if (source.repository !== 'PawelWielga/panstwa-miasta'
     || !/^[a-f0-9]{40}$/.test(source.sha)
@@ -50,12 +63,9 @@ function verifyFlutterProduction(directory) {
   if (bases.length !== 1 || bases[0][1] !== base || !html.includes('flutter_bootstrap.js')) {
     throw new Error('Flutter production build has the wrong base href or entrypoint.');
   }
-  const statusBytes = readFileSync(join(directory, 'online-service-status.json'));
-  const status = JSON.parse(statusBytes.toString('utf8'));
-  if (statusBytes.length > 4096 || status?.schemaVersion !== 1
-    || typeof status.onlineAvailable !== 'boolean'
-    || Object.keys(status).length !== 2) {
-    throw new Error('Invalid production online service status.');
+  const status = parseOnlineServiceStatus(readFileSync(join(directory, onlineStatusFile)));
+  if (status.onlineAvailable !== expectedOnlineAvailability) {
+    throw new Error('Flutter production and TypeScript rollback must use the same online service status.');
   }
   const manifest = JSON.parse(readFileSync(join(directory, 'artifact-manifest.json'), 'utf8'));
   if (manifest.version !== 1
@@ -66,7 +76,7 @@ function verifyFlutterProduction(directory) {
   const files = artifactFiles(directory).filter((file) => file !== 'artifact-manifest.json');
   if (['dev', '.nojekyll', 'deployment.json'].some((entry) => existsSync(join(directory, entry)))
     || files.length !== Object.keys(manifest.files).length
-    || !['index.html', 'flutter_bootstrap.js', 'main.dart.js', 'source.json', 'online-service-status.json']
+    || !['index.html', 'flutter_bootstrap.js', 'main.dart.js', 'source.json', onlineStatusFile]
       .every((file) => files.includes(file) && manifest.files[file]?.size > 0)) {
     throw new Error('Production artifact contains an unexpected set of files.');
   }
@@ -111,9 +121,11 @@ try {
   const mainSha = gitOutput(['rev-parse', 'origin/main']);
   const devSha = gitOutput(['rev-parse', 'HEAD']);
   const devDirty = gitOutput(['status', '--porcelain', '--untracked-files=normal']) !== '';
+  const onlineStatusBytes = readFileSync(join(root, onlineStatusFile));
+  const { onlineAvailable } = parseOnlineServiceStatus(onlineStatusBytes);
   const flutterProduction = join(root, 'flutter-production');
   const flutterProductionSource = existsSync(flutterProduction)
-    ? verifyFlutterProduction(flutterProduction)
+    ? verifyFlutterProduction(flutterProduction, onlineAvailable)
     : null;
   const production = flutterProductionSource
     ? flutterProduction
@@ -140,6 +152,9 @@ try {
 
   rmSync(output, { recursive: true, force: true });
   cpSync(production, output, { recursive: true });
+  if (!flutterProductionSource) {
+    writeFileSync(join(output, onlineStatusFile), onlineStatusBytes);
+  }
   cpSync(flutterDevSource ? flutterDev : join(root, 'dist'), join(output, 'dev'), { recursive: true });
   writeFileSync(join(output, '.nojekyll'), '');
   writeFileSync(join(output, 'deployment.json'), `${JSON.stringify({ main: mainSha, dev: devSha, devDirty, flutterDevSource, flutterProductionSource }, null, 2)}\n`);
