@@ -37787,7 +37787,7 @@ q=s[1]
 s=s[2]
 p=b[2]
 return A.b([o*m+l*k+j*n,o*r+l*q+j*s,o*p[0]+l*p[1]+j*p[2]],t.n)},
-bmD(){return"1.2.5+16"},
+bmD(){return"1.2.6+17"},
 a2K(){var s=0,r=A.m(t.y),q,p,o
 var $async$a2K=A.n(function(a,b){if(a===1)return A.j(b,r)
 for(;;)switch(s){case 0:o=A

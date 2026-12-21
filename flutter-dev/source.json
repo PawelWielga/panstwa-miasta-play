@@ -1,7 +1,7 @@
 {
   "repository": "PawelWielga/panstwa-miasta",
-  "sha": "27fa5b066afbedc43c5d9606691184f667d6e7cb",
-  "run": "50822015193",
+  "sha": "0e157bc6221332595dbf2bc413a823d3d281b1b4",
+  "run": "50834214133",
   "entrypoint": "lib/main_web.dart",
   "environment": "dev"
 }
