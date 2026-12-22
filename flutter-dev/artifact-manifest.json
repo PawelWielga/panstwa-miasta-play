@@ -1,16 +1,16 @@
 {
   "files": {
     ".last_build_id": {
-      "sha256": "d37402ba61e48a5bb1a8524ca2414c84b9e86b637a3dc525d73a8a569d66da2f",
+      "sha256": "9184ddef89f2e1d0f34cd7354a85314fc930b0f669d1dfa66bf0e73bbc5d2098",
       "size": 32
     },
     "assets/AssetManifest.bin": {
-      "sha256": "5fae09e5168d0a6f4d87084483f7a3661110db8039e623a69cb874d59455c8f9",
-      "size": 1723
+      "sha256": "e9328a1574b09903a9c35f6ba6fdaa3fe95c6fccb7d4686d9156044ea18ddcee",
+      "size": 2335
     },
     "assets/AssetManifest.bin.json": {
-      "sha256": "154b2da7ecd3aadfa48479866c0eaf8bf32d442820f51770ce214b8e2935420c",
-      "size": 2302
+      "sha256": "06363ac78bb48e7cc38d33c59759d330c9be796966a0f8aecd37150102482988",
+      "size": 3118
     },
     "assets/FontManifest.json": {
       "sha256": "28b1eb2b3d2e1ad60b8c8b0f9100b1ccbf492f7fa97f5bebb51ea97e73926e7d",
@@ -80,6 +80,22 @@
       "sha256": "45073479be7f57aef9b3344337bbea071050bd81a1f864a5a7ffaad396f840ca",
       "size": 491325
     },
+    "assets/assets/localized/fr/branding/app_icon.png": {
+      "sha256": "a0b0eebcbf64e67b34f098f1f6b4e03bf5b833667ce7258a638acff78a17c0dd",
+      "size": 463853
+    },
+    "assets/assets/localized/fr/branding/home_wordmark.png": {
+      "sha256": "077671b7a2096b2bf3217ac1d8361f6e4bbd3492bd40521e2c19050821410b1b",
+      "size": 446907
+    },
+    "assets/assets/localized/it/branding/app_icon.png": {
+      "sha256": "9cc0055796499d33a12ae7fb57034e8a64bc45a1b275b2aff25b7e7443d70062",
+      "size": 490856
+    },
+    "assets/assets/localized/it/branding/home_wordmark.png": {
+      "sha256": "a89993de95a3dd68c864366a70a7aeb4d2deff779cd48fdb1b0c09d6f352a22b",
+      "size": 574324
+    },
     "assets/assets/localized/pl/branding/app_icon.png": {
       "sha256": "57688d263fd05f34b8636d367e990a88e91b39fa4ad7d1fe762dd49c3ff3a412",
       "size": 1169246
@@ -87,6 +103,14 @@
     "assets/assets/localized/pl/branding/home_wordmark.png": {
       "sha256": "276753d52e70d76c3a71ef16f5e69d339d0199530570ca9396f6ffb537290843",
       "size": 1446836
+    },
+    "assets/assets/localized/pt/branding/app_icon.png": {
+      "sha256": "222cb1a810c06d40afce8a6c61dc3e03950ebf9176c8b5b4dd51470ae23c6ec4",
+      "size": 446515
+    },
+    "assets/assets/localized/pt/branding/home_wordmark.png": {
+      "sha256": "82ee0a0c9949e25271269bfd88755564e832c8156bb6c14f74ba5397b878da7e",
+      "size": 485157
     },
     "assets/assets/ui/home/background_left.png": {
       "sha256": "82b1ed0361c85f1a7e51aceb417f9925f0d6020b98016ad3a1816b94e59f87fa",
@@ -185,7 +209,7 @@
       "size": 9553
     },
     "flutter_bootstrap.js": {
-      "sha256": "ae23bd2c47f1df7d0e8cb7ba40fbd7b90e13da6b91829d78ad9496b8d33c567c",
+      "sha256": "1de31b16afa756ad41612d8f7f45452e0dd16c51b24edcb7811089414d556cc1",
       "size": 9975
     },
     "flutter_service_worker.js": {
@@ -197,15 +221,15 @@
       "size": 287
     },
     "main.dart.js": {
-      "sha256": "8b967864ad9085c29d481273219839d58ace5bd083eede19d9e1f8a4a3b3bb39",
-      "size": 4301405
+      "sha256": "181a6349cfd29028bc3f4360e5dc22e1bac20a9313a9a758a801492f3f7ed0a0",
+      "size": 4301524
     },
     "online-service-status.json": {
       "sha256": "09dff8e71de5c5dabf3a3251ab0f71865f150698962a1a5695e3a28b314375e5",
       "size": 52
     },
     "source.json": {
-      "sha256": "8dfcbd9a67636546813bf489c9a202f44f5d0b872b5a3a0691f28f1070d88ed4",
+      "sha256": "4719ab59dbc06a6e40423d798a27d660e78e66da534f59a147e3a1588bf4d209",
       "size": 187
     },
     "version.json": {
@@ -217,7 +241,7 @@
     "entrypoint": "lib/main_web.dart",
     "environment": "dev",
     "repository": "PawelWielga/panstwa-miasta",
-    "sha": "80a6ef7e0874514377e10c0c32585bbd6050fc86"
+    "sha": "8d4dbbef3f43d550b6d2277075755d2aa04b736a"
   },
   "version": 1
 }
