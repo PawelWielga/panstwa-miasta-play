@@ -1,7 +1,7 @@
 {
   "files": {
     ".last_build_id": {
-      "sha256": "38faf33d20c283c62e7cb59ab328782e7746198b5b8db6e0dd2060f814d9da4b",
+      "sha256": "680060acec674248280e83a05e19dc9c593c761943d66400d5d041b129bb8471",
       "size": 32
     },
     "assets/AssetManifest.bin": {
@@ -121,8 +121,8 @@
       "size": 534376
     },
     "assets/fonts/MaterialIcons-Regular.otf": {
-      "sha256": "725aa620859ba5b5695a1d5665d9b5a861729e4ea72392e3d28c2d547c141726",
-      "size": 17492
+      "sha256": "7cb0da6c85fa17e8ed27819ed1daf36db2d1f86baad70185cbfe7ad99bebe041",
+      "size": 17188
     },
     "assets/shaders/ink_sparkle.frag": {
       "sha256": "2dca5ab93d4ec29e963f996f3916320ba60825e9537dfb149a68008c7a16b026",
@@ -209,8 +209,8 @@
       "size": 9553
     },
     "flutter_bootstrap.js": {
-      "sha256": "e458765f42efd48264eb014aa93231a1509306d938659a00c17635efe8cf5502",
-      "size": 9975
+      "sha256": "a65136918be46364f9a8866c12638376214852c614a7d4cf73dc4f3293a0c69d",
+      "size": 9973
     },
     "flutter_service_worker.js": {
       "sha256": "a131df5ca46154cc4eb79044f7f5a14029c2f8bfccf8cef34e3ec3b5a9f5a88c",
@@ -221,15 +221,15 @@
       "size": 287
     },
     "main.dart.js": {
-      "sha256": "894476f690c74ac361e327b045b9c0fae1440a5e4211a1e6980c71edab78733b",
-      "size": 4307135
+      "sha256": "d5b35bdb2280948259787d72abfc7bb8ac8fdb026c567a022897a6ccba565d32",
+      "size": 4311966
     },
     "online-service-status.json": {
       "sha256": "09dff8e71de5c5dabf3a3251ab0f71865f150698962a1a5695e3a28b314375e5",
       "size": 52
     },
     "source.json": {
-      "sha256": "6970bb9b0302c715e40f907f651f6c7396377100515655ffcb7ced745a4c044a",
+      "sha256": "d66b1c866cafcab9815d607b72cdd67c19dfa2984e7b38482375bf321ed8e7f9",
       "size": 187
     },
     "version.json": {
@@ -241,7 +241,7 @@
     "entrypoint": "lib/main_web.dart",
     "environment": "dev",
     "repository": "PawelWielga/panstwa-miasta",
-    "sha": "d53c01e3059556d98c9dd5465d941b0a05c2e209"
+    "sha": "b129fcae995a37bb864282e02f883b2fc31978c4"
   },
   "version": 1
 }
