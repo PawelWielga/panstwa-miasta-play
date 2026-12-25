@@ -1,7 +1,7 @@
 {
   "files": {
     ".last_build_id": {
-      "sha256": "de78faf2360625a31698061025a3a4c5d7829532e32074a67013b6d9ef31853f",
+      "sha256": "ba4854a952cf2579ded1c27e66399945f5573957c431935a65ca13a3adf6e12c",
       "size": 32
     },
     "assets/AssetManifest.bin": {
@@ -121,8 +121,8 @@
       "size": 534376
     },
     "assets/fonts/MaterialIcons-Regular.otf": {
-      "sha256": "91164a65011bbc3f6394e5c8413f44639154bb0440f1ad241b1aee53a4926b7b",
-      "size": 17752
+      "sha256": "dbb33a83732b56b8ff06a6e9181097549446fabdd77533ad6484282b9dd6d1c3",
+      "size": 17080
     },
     "assets/shaders/ink_sparkle.frag": {
       "sha256": "2dca5ab93d4ec29e963f996f3916320ba60825e9537dfb149a68008c7a16b026",
@@ -209,8 +209,8 @@
       "size": 9553
     },
     "flutter_bootstrap.js": {
-      "sha256": "c9fabf5e3e48c7d3b5cd169fc7baf53ccccf724521e3bfd5597818576af45716",
-      "size": 9974
+      "sha256": "81148d75438f599f4e50b1d8546ffbcc112e03f834f4cfdf6843d38df0b38af3",
+      "size": 9975
     },
     "flutter_service_worker.js": {
       "sha256": "a131df5ca46154cc4eb79044f7f5a14029c2f8bfccf8cef34e3ec3b5a9f5a88c",
@@ -221,15 +221,15 @@
       "size": 287
     },
     "main.dart.js": {
-      "sha256": "9bf688959902e39315808fc1e0521b316184364ee58569576adece8fa00e2d28",
-      "size": 4318894
+      "sha256": "578aaa1167d8ee8077aad4177cc2db995fa2bb22bdcfe30b6494da30778612da",
+      "size": 4323717
     },
     "online-service-status.json": {
       "sha256": "09dff8e71de5c5dabf3a3251ab0f71865f150698962a1a5695e3a28b314375e5",
       "size": 52
     },
     "source.json": {
-      "sha256": "de4e70ea82bcc5a4275afe21f03e0422df8c79fbd2e9d8dd66784be5f3c3f822",
+      "sha256": "bb5526c3a5b5831d9b0c95e8609cd772f0aaf13e61cea07329a01584f85b8191",
       "size": 187
     },
     "version.json": {
@@ -241,7 +241,7 @@
     "entrypoint": "lib/main_web.dart",
     "environment": "dev",
     "repository": "PawelWielga/panstwa-miasta",
-    "sha": "fc3f62fabafd614c793c9c4d2ebfcabd747998e4"
+    "sha": "73e706d61af663e3f499c52bfa6e8efd2f9ada1c"
   },
   "version": 1
 }
