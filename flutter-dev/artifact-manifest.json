@@ -1,7 +1,7 @@
 {
   "files": {
     ".last_build_id": {
-      "sha256": "b218334fe62fd7bf461d9a9ce148b92d765d29c7ec80c3a8ea97823217aea2d6",
+      "sha256": "de78faf2360625a31698061025a3a4c5d7829532e32074a67013b6d9ef31853f",
       "size": 32
     },
     "assets/AssetManifest.bin": {
@@ -209,8 +209,8 @@
       "size": 9553
     },
     "flutter_bootstrap.js": {
-      "sha256": "52801e266bf7e88d7e0002fd84b2efb48d0da0cd35c0dc3a7298e90825d961c0",
-      "size": 9975
+      "sha256": "c9fabf5e3e48c7d3b5cd169fc7baf53ccccf724521e3bfd5597818576af45716",
+      "size": 9974
     },
     "flutter_service_worker.js": {
       "sha256": "a131df5ca46154cc4eb79044f7f5a14029c2f8bfccf8cef34e3ec3b5a9f5a88c",
@@ -221,15 +221,15 @@
       "size": 287
     },
     "main.dart.js": {
-      "sha256": "614359efdbc0ea94f8999a4fa32bbbb56e29fa86c0b791efdc52093201371481",
-      "size": 4315185
+      "sha256": "9bf688959902e39315808fc1e0521b316184364ee58569576adece8fa00e2d28",
+      "size": 4318894
     },
     "online-service-status.json": {
       "sha256": "09dff8e71de5c5dabf3a3251ab0f71865f150698962a1a5695e3a28b314375e5",
       "size": 52
     },
     "source.json": {
-      "sha256": "caa4d4abab5b739f8d37ac6b59ef4ae2a389bb16e162fb178b19dc7b99f765a3",
+      "sha256": "de4e70ea82bcc5a4275afe21f03e0422df8c79fbd2e9d8dd66784be5f3c3f822",
       "size": 187
     },
     "version.json": {
@@ -241,7 +241,7 @@
     "entrypoint": "lib/main_web.dart",
     "environment": "dev",
     "repository": "PawelWielga/panstwa-miasta",
-    "sha": "6d21f0965eb3d91e3a99780f5cdbcf5f35f63008"
+    "sha": "fc3f62fabafd614c793c9c4d2ebfcabd747998e4"
   },
   "version": 1
 }
